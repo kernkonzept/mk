@@ -342,9 +342,9 @@ sysroot: $(SYSROOT_PACKAGES)
 	$(VERBOSE)$(CP) -Lr $(OBJ_DIR)/include/l4/{crtn,cxx,l4re_vfs,libc_backends,re,sys,util,bid_config.h} \
 	                    $(OBJ_DIR)/sysroot/usr/include/l4/
 	$(VERBOSE)$(CP) -Lr $(OBJ_DIR)/include/$(CONFIG_L4_LIBC)/* $(OBJ_DIR)/sysroot/usr/include/
-	$(VERBOSE)$(MAKE) S='$(addprefix pkg/l4re-core/,$(SYSROOT_LIB_DIRS))' LD_SCRIPTS='' install \
+	$(VERBOSE)$(MAKE) S='$(addprefix pkg/l4re-core/,$(SYSROOT_LIB_DIRS))' LD_SCRIPTS='' VARIANTS=std install \
 	                    INSTALLDIR_LIB=$(OBJ_DIR)/sysroot/usr/lib INSTALLDIR_INC=$(OBJ_DIR)/sysroot/usr/include
-	$(VERBOSE)$(MAKE) S=pkg/l4re-core/libpthread/src TARGET=libpthread.a install \
+	$(VERBOSE)$(MAKE) S=pkg/l4re-core/libpthread/src TARGET=libpthread.a VARIANTS=std install \
 	                    INSTALLDIR_LIB=$(OBJ_DIR)/sysroot/usr/lib INSTALLDIR_INC=$(OBJ_DIR)/sysroot/usr/include
 	$(VERBOSE)mv $(OBJ_DIR)/sysroot/usr/lib/libc_nonshared.p.a  $(OBJ_DIR)/sysroot/usr/lib/libc_nonshared.a
 	$(if $(filter uclibc-ng,$(CONFIG_L4_LIBC)),$(VERBOSE)$(RM) $(OBJ_DIR)/sysroot/usr/lib/libc.so)
