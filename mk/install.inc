@@ -52,13 +52,34 @@ $(1):$(2)
 	$(VERBOSE)$$(call INSTALLFILE_LOCAL,$$<,$$@)
 endef
 
+# Set the provided target as a prerequisite for all and generate a rule that
+# hard-links it to an already installed file, so that the content is stored
+# only once. The debug link (see copy_stripped_binary) is replicated as well.
+# If hard-linking fails, fall back to a regular install from the source file.
+# args:
+#  1: target file
+#  2: already installed file to link to
+#  3: source file
+define local_link_rule
+all:: $(1)
+
+$(1):$(2)
+	@$(call INSTALL_LOCAL_MESSAGE,$(notdir $(1)))
+	$(VERBOSE)$(MKDIR) $$(dir $$@)
+	$(VERBOSE)if [ -L $$(call debug_link_path,$$<) ]; then        \
+	  $(MKDIR) $$(dir $$@)/.debug &&                               \
+	  cp -Pf $$(call debug_link_path,$$<) $$(call debug_link_path,$$@); \
+	fi
+	$(VERBOSE)ln -Pf $$< $$@ 2>/dev/null || { $$(call INSTALLFILE_LOCAL,$(3),$$@); }
+endef
+
 # generate local install rule for variant directory
 $(foreach t,$(INSTALL_TARGET), $(eval $(call local_install_rule,$(INSTALLDIR_LOCAL)/$t,$t)))
 
 ifneq ($(INSTALLDIR_LOCAL_BASE),)
-# generate local install rule for variant target in base directory
+# generate local link rule for variant target in base directory
 $(foreach t,$(INSTALL_TARGET),                                                  \
-  $(eval $(call local_install_rule,$(INSTALLDIR_LOCAL_BASE)/$t.$(VARIANT),$t)))
+  $(eval $(call local_link_rule,$(INSTALLDIR_LOCAL_BASE)/$t.$(VARIANT),$(INSTALLDIR_LOCAL)/$t,$t)))
 
 # variant is std or empty
 VARIANT_IS_STD      := $(filter std,$(or $(VARIANT),std))
@@ -73,18 +94,18 @@ FIRST_IN_UNMODIFIED := $(if $(filter std,$(VARIANTS)),,                         
 INSTALL_AS_DEFAULT  := $(or $(VARIANT_IS_STD),$(ONLY_ONE_VARIANT),$(FIRST_IN_UNMODIFIED))
 
 ifneq ($(INSTALL_AS_DEFAULT),)
-  # generate local install rule for default target in base directory
+  # generate local link rule for default target in base directory
   $(foreach t,$(INSTALL_TARGET),                                       \
-    $(eval $(call local_install_rule,$(INSTALLDIR_LOCAL_BASE)/$t,$t)))
+    $(eval $(call local_link_rule,$(INSTALLDIR_LOCAL_BASE)/$t,$(INSTALLDIR_LOCAL)/$t,$t)))
 endif
 
 FIRST_COV    := $(firstword $(filter %+cov, $(VARIANTS)))
 IS_FIRST_COV := $(filter $(VARIANT),$(FIRST_COV))
 
 ifneq ($(IS_FIRST_COV),)
-  # generate local install rule for default cov target in base directory
+  # generate local link rule for default cov target in base directory
   $(foreach t,$(INSTALL_TARGET),                                           \
-    $(eval $(call local_install_rule,$(INSTALLDIR_LOCAL_BASE)/$t.cov,$t)))
+    $(eval $(call local_link_rule,$(INSTALLDIR_LOCAL_BASE)/$t.cov,$(INSTALLDIR_LOCAL)/$t,$t)))
 endif
 endif
 
