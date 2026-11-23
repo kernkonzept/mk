@@ -143,6 +143,21 @@ sub patch_vmlinuz_header
         return;
       }
   }
+
+  # try riscv: "RSC\x05" at 0x38, image size at 0x10 like on arm64
+  {
+    sysseek($fd, $image_base + 0x38, SEEK_SET);
+    sysread($fd, my $buf, 4);
+
+    if (length($buf) == 4 && unpack("L<", $buf) == 0x05435352)
+      {
+        sysseek($fd, $image_base + 2 * 8, SEEK_SET);
+        my $r = syswrite($fd, pack("Q<", $image_size), 8);
+        die "Could not patch binary" if not defined $r or $r != 8;
+
+        return;
+      }
+  }
 }
 
 1;
