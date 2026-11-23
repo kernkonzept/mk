@@ -636,7 +636,8 @@ sub process_image
       my $ofn = $fn;
       $ofn = $img->{'wrapper-fn'} if exists $img->{'wrapper-fn'};
       $ofn = $opts->{outimagefile} if defined $opts->{outimagefile};
-      my $tmp_ofn = $ofn . ".tmp";
+      my (undef, $tmp_ofn) = tempfile(basename($ofn) . ".XXXXXX", UNLINK => 1,
+                                      DIR => dirname($ofn), PERMS => 0666);
 
       my $ofd = $img->write_image(
         $image_info_vaddr + $image_module_data_start,
@@ -663,7 +664,9 @@ sub process_image
       if (exists $img->{'wrapper-img'})
         {
           # If we unwrapped the binary, then rewrap it here
-          my $tmp_ofn_outer = $tmp_ofn . ".outer";
+          my (undef, $tmp_ofn_outer) = tempfile(basename($ofn) . ".XXXXXX",
+                                                UNLINK => 1, PERMS => 0666,
+                                                DIR => dirname($ofn));
           my $outer = $img->{'wrapper-img'};
           printf "Patching from outer vaddr: 0x%x\n", $outer->{'inner-vaddr'} if 0;
 
