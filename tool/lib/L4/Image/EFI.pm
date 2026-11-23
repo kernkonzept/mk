@@ -6,7 +6,7 @@ package L4::Image::EFI;
 use warnings;
 use strict;
 use Exporter;
-use L4::Image::Utils qw/error check_sysread check_syswrite checked_sysseek filepos_set filepos_get/;
+use L4::Image::Utils qw/error check_sysread check_syswrite checked_sysseek filepos_set filepos_get check_u32/;
 use L4::Image::Struct;
 
 # Set to 1 to print debug information
@@ -498,6 +498,10 @@ sub write_image
   check_syswrite(syswrite($ofd, $buf), $taildata_size);
 
   my $end_of_image = checked_sysseek($ofd,0,2);
+
+  # File offsets and sizes are 32 bit in PE32 and PE32+
+  check_u32("PE image size", $end_of_image);
+  check_u32("PE SizeOfImage", $self->{oh_header}{image_size} + $addr_delta);
 
   # Update current section size
   $module_section->{raw_size} = $new_section_size_raw;

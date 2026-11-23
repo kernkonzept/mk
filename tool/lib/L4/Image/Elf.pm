@@ -6,7 +6,7 @@ use warnings;
 use strict;
 use Exporter;
 use L4::Image::Utils qw/error check_sysread check_syswrite checked_sysseek
-                        sysreadz filepos_set/;
+                        sysreadz filepos_set check_u32/;
 use File::Temp ();
 
 use vars qw(@ISA @EXPORT);
@@ -31,6 +31,13 @@ sub pack
   my $self = shift;
   my $pattern = shift;
   my @args = @_;
+
+  # Header fields of ELF32 files are 32 bit
+  my @types = split //, $pattern;
+  for my $i (0 .. $#args)
+    {
+      check_u32("ELF header field", $args[$i]) if $types[$i] eq 'L';
+    }
 
   if ($self->{'data'} == ELFDATA2LSB) {
     $pattern = "(" . $pattern . ")<";

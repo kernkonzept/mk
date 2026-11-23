@@ -6,7 +6,8 @@ use File::Temp qw/tempfile/;
 use L4::Image::Raw;
 use L4::Image::Utils::FDT;
 use L4::Image::Utils qw/error checked_sysseek filepos_get filepos_set
-                        alignto alignto_fd copy_data rtrim_zerobytes/;
+                        alignto alignto_fd copy_data rtrim_zerobytes
+                        check_u32/;
 
 # Alignment of every payload stored behind the FIT structure.
 use constant EXT_DATA_ALIGN => 8;
@@ -243,6 +244,9 @@ sub write_image {
       # Write everything
       $self->{fdt}->write_file($ofd);
     }
+
+  # All offsets and sizes in a FIT image are 32 bit
+  check_u32("FIT image size", checked_sysseek($ofd, 0, 2));
 
   # Close new image
   close($ofd);

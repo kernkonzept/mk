@@ -8,7 +8,7 @@ use warnings;
 use strict;
 use Exporter;
 use Fcntl qw(SEEK_SET SEEK_END);
-use L4::Image::Utils qw/error check_sysread check_syswrite filepos_set/;
+use L4::Image::Utils qw/error check_sysread check_syswrite filepos_set check_u32/;
 
 use vars qw(@ISA @EXPORT);
 @ISA    = qw(Exporter);
@@ -117,6 +117,7 @@ sub patch_vmlinuz_header
         && $magic3 == 0x45454545)
       {
         # Found vmlinuz signature, patch end of binary
+        check_u32("arm32 zImage end address", $start + $image_size);
         sysseek($fd, $image_base + 11 * 4, SEEK_SET);
         my $r = syswrite($fd, pack("L<", $start + $image_size), 4);
         die "Could not patch binary" if not defined $r or $r != 4;

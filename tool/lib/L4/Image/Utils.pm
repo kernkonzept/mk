@@ -8,7 +8,7 @@ use vars qw(@ISA @EXPORT);
 @ISA    = qw(Exporter);
 @EXPORT = qw(error check_syswrite check_sysread checked_sysseek
              filepos_get filepos_set sysreadz syswritez
-             rtrim_zerobytes alignto alignto_fd copy_data);
+             rtrim_zerobytes alignto alignto_fd copy_data check_u32);
 
 use constant COPY_CHUNK_SIZE => 64 * 1024;
 
@@ -22,6 +22,14 @@ sub error
   print STDERR $d[1].":".$d[2]." (".$d[3].")\n" while @d = caller($i++);
 
   exit 1;
+}
+
+# Bail out if a value does not fit into a 32-bit header field
+sub check_u32
+{
+  my ($what, $value) = @_;
+  error(sprintf("%s too large for 32-bit field (0x%x)", $what, $value))
+    if $value > 0xffffffff;
 }
 
 sub check_syswrite

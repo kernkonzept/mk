@@ -8,7 +8,7 @@ use warnings;
 use strict;
 use Exporter;
 use Compress::Zlib qw/crc32/;
-use L4::Image::Utils qw/error check_sysread check_syswrite filepos_set/;
+use L4::Image::Utils qw/error check_sysread check_syswrite filepos_set check_u32/;
 use L4::Image::Raw;
 
 use vars qw(@ISA @EXPORT);
@@ -46,6 +46,7 @@ sub uimage_header_update
   printf("uimage: size=%d ih_ep=0x%x name='%s'\n", $ih_size, $ih_ep, $ih_name);
 
   $ih_size = (stat($fd))[7] - UIMAGE_HEADER_SIZE;
+  check_u32("uImage data size", $ih_size);
 
   my $dcrc = 0;
   my $chunk;
