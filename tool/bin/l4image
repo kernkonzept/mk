@@ -159,6 +159,7 @@ sub do_add_module
 
   my %opts = ();
   $opts{compress} = $args->{"--compress"} // "none";
+  $opts{strip} = undef if $args->{"--strip"};
 
   my $feats = $d->{attrs}{"bootstrap:features"} // "";
   warn_once("bootstrap cannot decompress '$opts{compress}'. Image may not boot.")
@@ -302,6 +303,7 @@ sub op_replace
 
   my %opts = ();
   $opts{compress} = $args->{"--compress"} // "none";
+  $opts{strip} = undef if $args->{"--strip"};
 
   my $feats = $d->{attrs}{"bootstrap:features"} // "";
   warn_once("bootstrap cannot decompress '$opts{compress}'. Image may not boot.")
@@ -369,10 +371,10 @@ sub default_mod_merge_text(%)
     if $d{size_stripped};
   $size_str .= sprintf " =c> %d KiB", round_kb($d{size_compressed})
     if $d{size_compressed};
-  my $nostrip_str = $d{nostrip} ? " (not stripped)" : "";
+  my $strip_str = $d{stripped} ? "" : " (not stripped)";
 
   print "$d{modname}: $d{path} ",
-        "[".int(round_kb($d{size_orig}))." KiB$size_str]$nostrip_str\n";
+        "[".int(round_kb($d{size_orig}))." KiB$size_str]$strip_str\n";
 }
 
 sub default_output_begin
@@ -473,7 +475,7 @@ sub create_image
 
       $info{size_stripped} = $filled_mod{size_stripped};
       $info{size_orig} = $filled_mod{size_orig};
-      $info{nostrip} = 1 if exists $mod->{opts}{nostrip};
+      $info{stripped} = $filled_mod{stripped};
       $info{size_compressed} = $filled_mod{size} if $compr ne "none";
       $output_formatter{module}->(%info) if $verbose;
     }
@@ -806,7 +808,8 @@ my $help_module_add =
   "  --name                Name of the module\n".
   "  --type                Type of the module, use for: kernel sigma0 roottask\n".
   "  --cmdline             Command line of the module\n".
-  "  --compress            Compression method for the module (none, gz)\n";
+  "  --compress            Compression method for the module (none, gz)\n".
+  "  --strip               Strip the module with 'objcopy -S'\n";
 
 my $help_module_find_one =
   "  --num                 Number of the module\n".
@@ -844,6 +847,7 @@ my %args = (
       "--cmdline" => 1,
       "--compress" => 1,
       "--type" => 1,
+      "--strip" => 0,
     },
     mods_to_disk => 1,
     gen_new_image => 1,
@@ -862,6 +866,7 @@ my %args = (
       "--cmdline" => 1,
       "--compress" => 1,
       "--type" => 1,
+      "--strip" => 0,
     },
     mods_to_disk => 1,
     gen_new_image => 1,
@@ -881,6 +886,7 @@ my %args = (
       "--cmdline" => 1,
       "--compress" => 1,
       "--type" => 1,
+      "--strip" => 0,
     },
     mods_to_disk => 1,
     gen_new_image => 1,
@@ -900,6 +906,7 @@ my %args = (
       "--cmdline" => 1,
       "--compress" => 1,
       "--type" => 1,
+      "--strip" => 0,
     },
     mods_to_disk => 1,
     gen_new_image => 1,
