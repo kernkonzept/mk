@@ -257,8 +257,9 @@ sub update_module
   $d->{attrs} = \%attrs;
 
   $d->{size_orig} = -s $m_file;
+  $d->{stripped} = 0;
 
-  unless (exists $m_opts->{nostrip})
+  if (exists $m_opts->{strip} and not exists $m_opts->{nostrip})
     {
       open(my $fd, '<:raw', "$m_file") || die("Could not open '$m_file': $!");
 
@@ -271,13 +272,16 @@ sub update_module
         {
           # MZ binaries (DOS files) should not be stripped. That would destroy
           # Linux EFI binaries.
-          $m_opts->{nostrip} = 1;
+          return "Refusing to strip MZ/EFI binary '$m_file': stripping would "
+                 . "destroy it; remove the 'strip' option for this module.";
         }
       elsif ($r == 0x3c && substr($buf, 0x38, 4) eq "\x41\x52\x4d\x64")
         {
           # Linux AARCH64 kernel image. 'objcopy -S' would remove the AArch64
           # header. The resulting PE image format isn't supported by Uvmm.
-          $m_opts->{nostrip} = 1;
+          return "Refusing to strip AARCH64 kernel image '$m_file': objcopy -S "
+                 . "would remove the AARCH64 header; remove the 'strip' option "
+                 . "for this module.";
         }
       else
         {
@@ -290,6 +294,7 @@ sub update_module
 
               $m_file = $tfilename;
               $d->{filepath} = $m_file;
+              $d->{stripped} = 1;
             }
         }
     }
